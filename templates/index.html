@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Dashboard</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dark-theme">
+    <!-- Background Glow Elements -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+    <div class="bg-glow bg-glow-3"></div>
+
+    <div class="app-container">
+        <!-- Sidebar / Control Panel -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-wrapper">
+                    <!-- Custom SVG BigQuery styled logo -->
+                    <svg class="bq-logo" viewBox="0 0 24 24" width="32" height="32">
+                        <path fill="#4285F4" d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/>
+                        <circle cx="12" cy="13" r="3" fill="#FFF"/>
+                        <path fill="#EA4335" d="M12 11.5v3l2.12 2.12M12 10a1.5 1.5 0 0 0 0 3"/>
+                    </svg>
+                    <span class="logo-text">BQ Tracker</span>
+                </div>
+                <div class="live-badge">
+                    <span class="pulse-dot"></span>
+                    Live Updates
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3>Search Feed</h3>
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="search-input" placeholder="Filter updates (e.g. JSON)..." autocomplete="off">
+                    <button id="clear-search" class="clear-btn" style="display: none;">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3>Category Filter</h3>
+                <div class="category-list" id="category-filters">
+                    <button class="category-pill active" data-category="all">
+                        <span class="pill-dot"></span> All Notes
+                    </button>
+                    <button class="category-pill" data-category="feature">
+                        <span class="pill-dot bg-feature"></span> Features
+                    </button>
+                    <button class="category-pill" data-category="announcement">
+                        <span class="pill-dot bg-announcement"></span> Announcements
+                    </button>
+                    <button class="category-pill" data-category="change">
+                        <span class="pill-dot bg-change"></span> Changes
+                    </button>
+                    <button class="category-pill" data-category="issue">
+                        <span class="pill-dot bg-issue"></span> Issues
+                    </button>
+                    <button class="category-pill" data-category="deprecated">
+                        <span class="pill-dot bg-deprecated"></span> Deprecated
+                    </button>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <h3>Statistics</h3>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span class="stat-value" id="stat-total">-</span>
+                        <span class="stat-label">Total Items</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-value text-feature" id="stat-features">-</span>
+                        <span class="stat-label">Features</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-value text-announcement" id="stat-announcements">-</span>
+                        <span class="stat-label">Announcements</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-value text-change" id="stat-changes">-</span>
+                        <span class="stat-label">Changes</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <p>Designed for Google BigQuery Developer Community</p>
+                <div class="source-link">
+                    <a href="https://docs.cloud.google.com/bigquery/docs/release-notes" target="_blank">
+                        Official Release Notes <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Dashboard Panel -->
+        <main class="dashboard-main">
+            <!-- Header bar -->
+            <header class="dashboard-header">
+                <div class="header-info">
+                    <h1>BigQuery Release Notes</h1>
+                    <p class="subtitle">Stay updated with Google BigQuery features, changes, and deprecations.</p>
+                </div>
+                <div class="header-actions">
+                    <div class="last-updated" id="last-updated-text">Checking status...</div>
+                    <button id="refresh-btn" class="btn btn-primary" title="Refresh Notes">
+                        <i class="fa-solid fa-arrows-rotate spinner-icon"></i>
+                        <span>Refresh</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Alerts Container (for errors or load warnings) -->
+            <div id="alert-banner" class="alert-banner" style="display: none;">
+                <i class="fa-solid fa-circle-exclamation alert-icon"></i>
+                <span class="alert-message">Error fetching release notes. Using cached data.</span>
+                <button class="alert-close" id="close-alert-btn">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Selection helper toolbar (visible when card is selected) -->
+            <div id="selection-toolbar" class="selection-toolbar" style="display: none;">
+                <div class="toolbar-content">
+                    <span class="selected-count"><i class="fa-solid fa-square-check"></i> <span id="selected-item-title">Update selected</span></span>
+                    <div class="toolbar-actions">
+                        <button id="toolbar-tweet-btn" class="btn btn-twitter">
+                            <i class="fa-brands fa-x-twitter"></i> Tweet Selected
+                        </button>
+                        <button id="toolbar-copy-btn" class="btn btn-secondary">
+                            <i class="fa-solid fa-copy"></i> Copy Text
+                        </button>
+                        <button id="toolbar-clear-btn" class="btn btn-text">
+                            Deselect
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Release Notes Feed Panel -->
+            <div class="feed-container" id="feed-container">
+                <!-- Skeleton Loader Items (hidden once data loads) -->
+                <div class="skeleton-feed" id="skeleton-loader">
+                    <div class="skeleton-group">
+                        <div class="skeleton-date-header"></div>
+                        <div class="skeleton-card">
+                            <div class="skeleton-badge"></div>
+                            <div class="skeleton-title"></div>
+                            <div class="skeleton-text line-1"></div>
+                            <div class="skeleton-text line-2"></div>
+                            <div class="skeleton-text line-3"></div>
+                            <div class="skeleton-actions"></div>
+                        </div>
+                        <div class="skeleton-card">
+                            <div class="skeleton-badge"></div>
+                            <div class="skeleton-title"></div>
+                            <div class="skeleton-text line-1"></div>
+                            <div class="skeleton-text line-2"></div>
+                            <div class="skeleton-actions"></div>
+                        </div>
+                    </div>
+                    <div class="skeleton-group">
+                        <div class="skeleton-date-header"></div>
+                        <div class="skeleton-card">
+                            <div class="skeleton-badge"></div>
+                            <div class="skeleton-title"></div>
+                            <div class="skeleton-text line-1"></div>
+                            <div class="skeleton-text line-2"></div>
+                            <div class="skeleton-actions"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Notes Feed -->
+                <div class="active-feed" id="active-feed" style="display: none;"></div>
+
+                <!-- Empty State -->
+                <div class="empty-state" id="empty-state" style="display: none;">
+                    <i class="fa-solid fa-box-open empty-icon"></i>
+                    <h2>No updates match your filters</h2>
+                    <p>Try refining your search terms or selecting a different category.</p>
+                    <button class="btn btn-secondary" id="reset-filters-btn">Clear Filters</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Twitter Composer Modal -->
+    <div class="modal-overlay" id="tweet-modal" style="display: none;">
+        <div class="modal-container">
+            <div class="modal-header">
+                <div class="modal-title-wrapper">
+                    <i class="fa-brands fa-x-twitter header-x-logo"></i>
+                    <h2>Compose X Post</h2>
+                </div>
+                <button class="modal-close" id="close-modal-btn">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <!-- X Post Layout Simulation -->
+                <div class="x-card-mockup">
+                    <div class="mock-avatar">
+                        <!-- Custom Google Cloud colored avatar -->
+                        <svg class="cloud-avatar-svg" viewBox="0 0 24 24">
+                            <path fill="#FFFFFF" d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/>
+                        </svg>
+                    </div>
+                    <div class="mock-content">
+                        <div class="mock-user-info">
+                            <span class="mock-display-name">BigQuery Releases</span>
+                            <span class="mock-handle">@BigQueryNotes · Just now</span>
+                        </div>
+                        <div class="tweet-composer-area">
+                            <textarea id="tweet-textarea" placeholder="What's happening?" rows="5"></textarea>
+                        </div>
+                        
+                        <!-- Mini Preview of source note -->
+                        <div class="source-preview">
+                            <div class="source-preview-header">
+                                <span class="preview-badge" id="modal-preview-badge">Feature</span>
+                                <span class="preview-date" id="modal-preview-date">June 17, 2026</span>
+                            </div>
+                            <p class="preview-snippet" id="modal-preview-text">Autonomous embedding generation...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <div class="char-count-wrapper">
+                    <svg class="progress-ring" width="36" height="36">
+                        <circle class="progress-ring__circle-bg" stroke="#2f3336" stroke-width="3" fill="transparent" r="14" cx="18" cy="18"/>
+                        <circle class="progress-ring__circle" id="char-progress" stroke="#1d9bf0" stroke-width="3" fill="transparent" r="14" cx="18" cy="18"/>
+                    </svg>
+                    <span id="char-counter" class="char-counter">280</span>
+                </div>
+                <div class="footer-actions">
+                    <button class="btn btn-secondary" id="cancel-tweet-btn">Cancel</button>
+                    <button class="btn btn-twitter-post" id="post-tweet-btn">
+                        <i class="fa-brands fa-x-twitter"></i> Post
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS Scripts -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
