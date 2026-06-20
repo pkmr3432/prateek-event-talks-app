@@ -1,5 +1,6 @@
 // State Management
 let allUpdates = []; // Array of individual parsed updates
+let filteredUpdates = []; // Array of currently filtered updates
 let activeCategory = 'all';
 let searchQuery = '';
 let selectedUpdateId = null;
@@ -17,6 +18,10 @@ const searchInput = document.getElementById('search-input');
 const clearSearchBtn = document.getElementById('clear-search');
 const categoryFilters = document.getElementById('category-filters');
 const resetFiltersBtn = document.getElementById('reset-filters-btn');
+const themeToggleBtn = document.getElementById('theme-toggle-btn');
+const exportCsvBtn = document.getElementById('export-csv-btn');
+const sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
+const sidebar = document.querySelector('.sidebar');
 
 // Stats Elements
 const statTotal = document.getElementById('stat-total');
@@ -49,8 +54,18 @@ const ringCircumference = 2 * Math.PI * ringRadius;
 charProgress.style.strokeDasharray = `${ringCircumference} ${ringCircumference}`;
 charProgress.style.strokeDashoffset = ringCircumference;
 
-// Initialize App
 document.addEventListener('DOMContentLoaded', () => {
+    // Apply saved theme
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'light') {
+        document.body.classList.add('light-theme');
+        const sunIcon = document.querySelector('#theme-toggle-btn .icon-sun');
+        const moonIcon = document.querySelector('#theme-toggle-btn .icon-moon');
+        if (sunIcon && moonIcon) {
+            sunIcon.style.display = 'inline-block';
+            moonIcon.style.display = 'none';
+        }
+    }
     fetchReleaseNotes();
     setupEventListeners();
 });
@@ -61,6 +76,27 @@ function setupEventListeners() {
     refreshBtn.addEventListener('click', () => {
         fetchReleaseNotes(true);
     });
+
+    // Theme Toggle Action
+    themeToggleBtn.addEventListener('click', toggleTheme);
+
+    // Export CSV Action
+    exportCsvBtn.addEventListener('click', exportToCSV);
+
+    // Sidebar Mobile Toggle Action
+    if (sidebarToggleBtn && sidebar) {
+        sidebarToggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            sidebar.classList.toggle('sidebar-open');
+        });
+
+        // Close sidebar when clicking main container on mobile
+        document.querySelector('.dashboard-main').addEventListener('click', () => {
+            if (sidebar.classList.contains('sidebar-open')) {
+                sidebar.classList.remove('sidebar-open');
+            }
+        });
+    }
 
     // Search Box Actions
     searchInput.addEventListener('input', (e) => {
@@ -291,6 +327,16 @@ function applyFilters() {
         return matchCategory && matchSearch;
     });
 
+    filteredUpdates = filtered;
+    
+    // Update CSV Export button label dynamically
+    if (exportCsvBtn) {
+        const span = exportCsvBtn.querySelector('span');
+        if (span) {
+            span.textContent = `Export CSV (${filtered.length})`;
+        }
+    }
+
     renderFeed(filtered);
 }
 
@@ -338,9 +384,16 @@ function renderFeed(updates) {
             // Generate type-specific HTML badge class
             const badgeClass = `badge-${update.category}`;
 
+            // Safely highlight search terms if a query exists
+            const cardContentHTML = searchQuery ? highlightSearchTerms(update.html, searchQuery) : update.html;
+
             card.innerHTML = `
                 <div class="card-header">
                     <div class="card-header-left">
+                        <span class="select-indicator" title="Select to share">
+                            <i class="fa-regular fa-square"></i>
+                            <i class="fa-solid fa-square-check"></i>
+                        </span>
                         <span class="type-badge ${badgeClass}">${update.type}</span>
                         <span class="card-date">${update.date}</span>
                     </div>
@@ -354,7 +407,7 @@ function renderFeed(updates) {
                     </div>
                 </div>
                 <div class="card-content">
-                    ${update.html}
+                    ${cardContentHTML}
                 </div>
             `;
 
@@ -556,4 +609,108 @@ function resetFilters() {
     });
 
     applyFilters();
+}
+
+// Toggle Light/Dark Theme
+function toggleTheme() {
+    const body = document.body;
+    const isLight = body.classList.toggle('light-theme');
+    
+    // Switch icon visibility
+    const sunIcon = themeToggleBtn.querySelector('.icon-sun');
+    const moonIcon = themeToggleBtn.querySelector('.icon-moon');
+    
+    if (isLight) {
+        sunIcon.style.display = 'inline-block';
+        moonIcon.style.display = 'none';
+        localStorage.setItem('theme', 'light');
+    } else {
+        sunIcon.style.display = 'none';
+        moonIcon.style.display = 'inline-block';
+        localStorage.setItem('theme', 'dark');
+    }
+}
+
+// Export currently filtered updates to CSV
+function exportToCSV() {
+    if (filteredUpdates.length === 0) {
+        alert("No release notes found to export.");
+        return;
+    }
+
+    const headers = ["Date", "Category", "Update Type", "Description", "Link"];
+    const rows = filteredUpdates.map(u => [
+        u.date,
+        u.category,
+        u.type,
+        u.text,
+        u.link
+    ]);
+
+    // CSV formatting: escaping double quotes and wrapping values
+    const escapeCSV = (val) => {
+        if (val === null || val === undefined) return '';
+        let formatted = val.toString().replace(/"/g, '""');
+        if (formatted.includes(',') || formatted.includes('\n') || formatted.includes('"')) {
+            formatted = `"${formatted}"`;
+        }
+        return formatted;
+    };
+
+    const csvContent = [
+        headers.map(escapeCSV).join(','),
+        ...rows.map(row => row.map(escapeCSV).join(','))
+    ].join('\n');
+
+    // Create a download link and trigger it
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    
+    // Generate simple filename with category
+    const catSuffix = activeCategory !== 'all' ? `_${activeCategory}` : '';
+    link.setAttribute("download", `bigquery_release_notes${catSuffix}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+// Safely highlights search keywords in HTML content without breaking tags
+function highlightSearchTerms(html, query) {
+    if (!query) return html;
+    
+    // Escape special regex characters in search query
+    const escapedQuery = query.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+    
+    try {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(`<div>${html}</div>`, 'text/html');
+        const root = doc.body.firstChild;
+        
+        const highlightNode = (node) => {
+            if (node.nodeType === Node.TEXT_NODE) {
+                const text = node.textContent;
+                const regex = new RegExp(`(${escapedQuery})`, 'gi');
+                if (regex.test(text)) {
+                    const span = document.createElement('span');
+                    span.innerHTML = text.replace(regex, '<mark class="search-highlight">$1</mark>');
+                    node.parentNode.replaceChild(span, node);
+                }
+            } else if (node.nodeType === Node.ELEMENT_NODE) {
+                if (node.tagName === 'MARK' || (node.tagName === 'SPAN' && node.className === 'search-highlight')) {
+                    return;
+                }
+                const children = Array.from(node.childNodes);
+                children.forEach(highlightNode);
+            }
+        };
+        
+        Array.from(root.childNodes).forEach(highlightNode);
+        return root.innerHTML;
+    } catch (e) {
+        console.error("Error highlighting search terms:", e);
+        return html;
+    }
 }

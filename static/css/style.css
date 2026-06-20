@@ -1217,29 +1217,212 @@ body {
     }
 }
 
+/* Sidebar Toggle Button styling (hidden on Desktop) */
+.sidebar-toggle-btn {
+    display: none;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--text-primary);
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    transition: var(--transition-fast);
+}
+.sidebar-toggle-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+body.light-theme .sidebar-toggle-btn {
+    background: rgba(0, 0, 0, 0.03);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+/* Select Indicator inside card */
+.select-indicator {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-right: 8px;
+    display: inline-flex;
+    align-items: center;
+    transition: var(--transition-fast);
+}
+.select-indicator .fa-square-check {
+    display: none;
+}
+.update-card.selected .select-indicator {
+    color: #4f46e5;
+}
+.update-card.selected .select-indicator .fa-square {
+    display: none;
+}
+.update-card.selected .select-indicator .fa-square-check {
+    display: inline-block;
+}
+
+/* Search Term Highlighting */
+mark.search-highlight {
+    background-color: rgba(245, 158, 11, 0.3); /* Transparent warm amber */
+    color: inherit;
+    padding: 0 2px;
+    border-radius: 3px;
+    border-bottom: 2px solid #f59e0b;
+}
+
 @media (max-width: 768px) {
     .app-container {
         grid-template-columns: 1fr;
     }
-    .sidebar {
-        display: none; /* In a production app, we would add a burger menu, but for now we optimize for desktop layout */
-    }
-    .dashboard-main {
-        padding: 24px;
+    .sidebar-toggle-btn {
+        display: flex;
     }
     .dashboard-header {
-        flex-direction: column;
-        align-items: stretch;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+    /* sliding sidebar drawer */
+    .sidebar {
+        position: fixed;
+        left: -320px;
+        top: 0;
+        bottom: 0;
+        width: 300px;
+        height: 100vh;
+        z-index: 999;
+        transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 20px 0 30px rgba(0, 0, 0, 0.5);
+        display: flex; /* Ensure displayed */
+    }
+    .sidebar.sidebar-open {
+        left: 0;
+    }
+    .dashboard-main {
+        padding: 20px;
     }
     .header-actions {
-        margin-top: 10px;
-        justify-content: space-between;
+        gap: 8px;
+    }
+    /* Compact actions buttons on mobile */
+    .header-actions .btn span,
+    .header-actions .last-updated {
+        display: none; /* Hide button text and last updated text to save space */
+    }
+    .header-actions .btn {
+        padding: 10px 12px;
     }
     .selection-toolbar {
         position: fixed;
         bottom: 20px;
         top: auto;
-        left: 20px;
-        right: 20px;
+        left: 10px;
+        right: 10px;
     }
+}
+
+/* Light Theme Styling overrides */
+body.light-theme {
+    --bg-dark: #f1f5f9;
+    --panel-bg: rgba(255, 255, 255, 0.7);
+    --panel-border: rgba(0, 0, 0, 0.08);
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #64748b;
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --primary-glow: rgba(79, 70, 229, 0.15);
+}
+
+body.light-theme .sidebar {
+    background: rgba(255, 255, 255, 0.85);
+}
+
+body.light-theme .logo-text {
+    background: linear-gradient(135deg, #0f172a 30%, #4f46e5 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+body.light-theme .search-box input {
+    background: rgba(0, 0, 0, 0.03);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+body.light-theme .search-box input:focus {
+    background: rgba(0, 0, 0, 0.01);
+}
+
+body.light-theme .category-pill:hover {
+    background: rgba(0, 0, 0, 0.02);
+}
+
+body.light-theme .category-pill.active {
+    background: rgba(79, 70, 229, 0.08);
+    color: #4f46e5;
+}
+
+body.light-theme .stat-card {
+    background: rgba(0, 0, 0, 0.02);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+body.light-theme .update-card {
+    background: rgba(255, 255, 255, 0.8);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.03), 0 2px 4px -2px rgba(0, 0, 0, 0.03);
+}
+
+body.light-theme .update-card:hover {
+    background: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.08);
+}
+
+body.light-theme .update-card.selected {
+    border-color: var(--primary);
+    background: rgba(255, 255, 255, 0.99);
+}
+
+body.light-theme .skeleton-card {
+    background: rgba(0, 0, 0, 0.03);
+}
+
+body.light-theme .skeleton-line {
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.04) 25%, rgba(0, 0, 0, 0.08) 37%, rgba(0, 0, 0, 0.04) 63%);
+}
+
+body.light-theme .tweet-modal-content {
+    background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+body.light-theme .tweet-composer textarea {
+    background: rgba(0, 0, 0, 0.02);
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    color: #0f172a;
+}
+
+body.light-theme .tweet-composer textarea:focus {
+    background: #ffffff;
+}
+
+body.light-theme .modal-preview-box {
+    background: rgba(0, 0, 0, 0.02);
+    border-color: rgba(0, 0, 0, 0.05);
+}
+
+body.light-theme .btn-secondary {
+    background: rgba(0, 0, 0, 0.05);
+    border-color: rgba(0, 0, 0, 0.08);
+    color: #334155;
+}
+
+body.light-theme .btn-secondary:hover {
+    background: rgba(0, 0, 0, 0.08);
+    color: #0f172a;
+}
+
+body.light-theme .bg-glow {
+    opacity: 0.03;
 }
